@@ -1,0 +1,12 @@
+{
+  "version": "2026.12.09.0455",
+  "sha256": "55a44f6c53e5d3393b26cb1c55bd423ae982ddeef53b1bb1a94373b94dfe1436",
+  "size_bytes": 3433,
+  "counts": {
+    "radars": 0,
+    "eds_corridors": 8,
+    "toll_gates": 22,
+    "ferries": 10,
+    "ev_chargers": 0
+  }
+}

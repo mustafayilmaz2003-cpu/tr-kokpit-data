@@ -1,0 +1,174 @@
+{
+  "ferries": [
+    {
+      "id": "ferry_eskihisar_topcular",
+      "name": "Eskihisar - Topçular Arabalı Feribot",
+      "operator": "İDO / Negmar",
+      "terminal_a_name": "Eskihisar İskelesi",
+      "terminal_a_lat": 40.7728,
+      "terminal_a_lon": 29.3547,
+      "terminal_b_name": "Topçular İskelesi",
+      "terminal_b_lat": 40.6889,
+      "terminal_b_lon": 29.3539,
+      "prices_try": {
+        "motorcycle": 220,
+        "car": 690,
+        "light_commercial": 1150,
+        "heavy": 2100
+      }
+    },
+    {
+      "id": "ferry_yalova_pendik",
+      "name": "Yalova - Pendik Arabalı Feribot",
+      "operator": "İDO",
+      "terminal_a_name": "Yalova Feribot Terminali",
+      "terminal_a_lat": 40.6584,
+      "terminal_a_lon": 29.2775,
+      "terminal_b_name": "Pendik İDO Terminali",
+      "terminal_b_lat": 40.8712,
+      "terminal_b_lon": 29.2336,
+      "prices_try": {
+        "motorcycle": 260,
+        "car": 790,
+        "light_commercial": 1290,
+        "heavy": 2350
+      }
+    },
+    {
+      "id": "ferry_yenikapi_bandirma",
+      "name": "Yenikapı - Bandırma Hızlı Feribot",
+      "operator": "İDO",
+      "terminal_a_name": "Yenikapı İDO Terminali",
+      "terminal_a_lat": 41.0054,
+      "terminal_a_lon": 28.9551,
+      "terminal_b_name": "Bandırma İDO İskelesi",
+      "terminal_b_lat": 40.3547,
+      "terminal_b_lon": 27.9714,
+      "prices_try": {
+        "motorcycle": 390,
+        "car": 1180,
+        "light_commercial": 1850,
+        "heavy": 3200
+      }
+    },
+    {
+      "id": "ferry_canakkale_eceabat",
+      "name": "Çanakkale - Eceabat Feribot",
+      "operator": "GESTAŞ",
+      "terminal_a_name": "Çanakkale Feribot İskelesi",
+      "terminal_a_lat": 40.1517,
+      "terminal_a_lon": 26.4028,
+      "terminal_b_name": "Eceabat İskelesi",
+      "terminal_b_lat": 40.1844,
+      "terminal_b_lon": 26.3575,
+      "prices_try": {
+        "motorcycle": 160,
+        "car": 520,
+        "light_commercial": 890,
+        "heavy": 1650
+      }
+    },
+    {
+      "id": "ferry_canakkale_kilitbahir",
+      "name": "Çanakkale - Kilitbahir Feribot",
+      "operator": "GESTAŞ",
+      "terminal_a_name": "Çanakkale Feribot İskelesi",
+      "terminal_a_lat": 40.1517,
+      "terminal_a_lon": 26.4028,
+      "terminal_b_name": "Kilitbahir İskelesi",
+      "terminal_b_lat": 40.1494,
+      "terminal_b_lon": 26.3781,
+      "prices_try": {
+        "motorcycle": 140,
+        "car": 460,
+        "light_commercial": 790,
+        "heavy": 1450
+      }
+    },
+    {
+      "id": "ferry_geyikli_bozcaada",
+      "name": "Geyikli - Bozcaada Feribot",
+      "operator": "GESTAŞ",
+      "terminal_a_name": "Yükyeri (Geyikli) İskelesi",
+      "terminal_a_lat": 39.8119,
+      "terminal_a_lon": 26.1564,
+      "terminal_b_name": "Bozcaada Feribot İskelesi",
+      "terminal_b_lat": 39.8342,
+      "terminal_b_lon": 26.0717,
+      "prices_try": {
+        "motorcycle": 210,
+        "car": 680,
+        "light_commercial": 1120,
+        "heavy": 2050
+      }
+    },
+    {
+      "id": "ferry_kabatepe_gokceada",
+      "name": "Kabatepe - Gökçeada Feribot",
+      "operator": "GESTAŞ",
+      "terminal_a_name": "Kabatepe Limanı",
+      "terminal_a_lat": 40.2028,
+      "terminal_a_lon": 26.1739,
+      "terminal_b_name": "Kuzu Limanı (Gökçeada)",
+      "terminal_b_lat": 40.1758,
+      "terminal_b_lon": 25.9514,
+      "prices_try": {
+        "motorcycle": 240,
+        "car": 760,
+        "light_commercial": 1240,
+        "heavy": 2250
+      }
+    },
+    {
+      "id": "ferry_erdek_avsa",
+      "name": "Erdek - Avşa Adası Feribot",
+      "operator": "GESTAŞ / Marmara",
+      "terminal_a_name": "Erdek Limanı",
+      "terminal_a_lat": 40.3972,
+      "terminal_a_lon": 27.7931,
+      "terminal_b_name": "Avşa İskelesi",
+      "terminal_b_lat": 40.5056,
+      "terminal_b_lon": 27.4958,
+      "prices_try": {
+        "motorcycle": 280,
+        "car": 890,
+        "light_commercial": 1450,
+        "heavy": 2600
+      }
+    },
+    {
+      "id": "ferry_tasucu_girne",
+      "name": "Taşucu - Girne Deniz Hattı",
+      "operator": "Akgünler / Filo",
+      "terminal_a_name": "Taşucu Limanı",
+      "terminal_a_lat": 36.2789,
+      "terminal_a_lon": 33.8358,
+      "terminal_b_name": "Girne Turizm Limanı",
+      "terminal_b_lat": 35.3419,
+      "terminal_b_lon": 33.3211,
+      "prices_try": {
+        "motorcycle": 1850,
+        "car": 4600,
+        "light_commercial": 6900,
+        "heavy": 12500
+      }
+    },
+    {
+      "id": "ferry_bodrum_kos",
+      "name": "Bodrum - İstanköy (Kos) Hattı",
+      "operator": "Bodrum Ferryboat",
+      "terminal_a_name": "Bodrum Cruise Port",
+      "terminal_a_lat": 37.0322,
+      "terminal_a_lon": 27.4325,
+      "terminal_b_name": "Kos Port",
+      "terminal_b_lat": 36.8936,
+      "terminal_b_lon": 27.2889,
+      "prices_try": {
+        "motorcycle": 950,
+        "car": 2900,
+        "light_commercial": 4200,
+        "heavy": 7500
+      }
+    }
+  ]
+}

@@ -1,0 +1,344 @@
+{
+  "ev_tariffs": {
+    "zes": { "name": "ZES", "ac_try_kwh": 8.99, "dc_try_kwh": 11.99 },
+    "esarj": { "name": "Eşarj", "ac_try_kwh": 8.90, "dc_try_kwh": 11.90 },
+    "trugo": { "name": "Trugo", "ac_try_kwh": 8.49, "dc_try_kwh": 11.82 },
+    "tesla": { "name": "Tesla Supercharger", "ac_try_kwh": 8.50, "dc_try_kwh": 11.40 },
+    "petrol_ofisi": { "name": "e-POwer (Petrol Ofisi)", "ac_try_kwh": 8.85, "dc_try_kwh": 11.85 },
+    "enbw": { "name": "Borusan EnBW", "ac_try_kwh": 8.90, "dc_try_kwh": 11.90 },
+    "sharz": { "name": "Sharz.net", "ac_try_kwh": 8.85, "dc_try_kwh": 11.85 },
+    "oncharge": { "name": "OnCharge (Opet)", "ac_try_kwh": 8.95, "dc_try_kwh": 11.95 },
+    "shell": { "name": "Shell Recharge", "ac_try_kwh": 9.10, "dc_try_kwh": 12.20 },
+    "enyakit": { "name": "En Yakıt", "ac_try_kwh": 8.65, "dc_try_kwh": 11.65 },
+    "otojet": { "name": "Otojet", "ac_try_kwh": 8.75, "dc_try_kwh": 11.75 },
+    "voltrun": { "name": "Voltrun", "ac_try_kwh": 8.75, "dc_try_kwh": 11.50 },
+    "astor": { "name": "Astor Şarj", "ac_try_kwh": 8.50, "dc_try_kwh": 11.40 },
+    "beefull": { "name": "Beefull", "ac_try_kwh": 8.60, "dc_try_kwh": 11.60 },
+    "wat": { "name": "Wat Mobilite", "ac_try_kwh": 8.80, "dc_try_kwh": 11.75 },
+    "aksa": { "name": "Aksa Şarj", "ac_try_kwh": 8.55, "dc_try_kwh": 11.45 },
+    "tuncmatik": { "name": "Tunçmatik Charge", "ac_try_kwh": 8.70, "dc_try_kwh": 11.60 },
+    "totalenergies": { "name": "TotalEnergies", "ac_try_kwh": 8.90, "dc_try_kwh": 11.90 },
+    "cw_sarj": { "name": "CW Şarj", "ac_try_kwh": 8.45, "dc_try_kwh": 11.35 },
+    "migen": { "name": "Migen Enerji (Migros)", "ac_try_kwh": 8.60, "dc_try_kwh": 11.55 },
+    "enerturk": { "name": "RHG Enertürk", "ac_try_kwh": 8.50, "dc_try_kwh": 11.50 },
+    "gcharge": { "name": "G-Charge", "ac_try_kwh": 8.55, "dc_try_kwh": 11.45 },
+    "ispark": { "name": "İSPARK Şarj", "ac_try_kwh": 8.20, "dc_try_kwh": 10.90 },
+    "solarsarj": { "name": "SolarŞarj", "ac_try_kwh": 8.45, "dc_try_kwh": 11.40 },
+    "power_sarj": { "name": "Power Şarj", "ac_try_kwh": 8.55, "dc_try_kwh": 11.45 },
+    "kalyon": { "name": "Kalyon EV", "ac_try_kwh": 8.60, "dc_try_kwh": 11.50 },
+    "aytemiz": { "name": "Aytemiz Şarj", "ac_try_kwh": 8.75, "dc_try_kwh": 11.70 },
+    "magic_line": { "name": "Magic Line", "ac_try_kwh": 8.50, "dc_try_kwh": 11.45 },
+    "armis": { "name": "Armis Şarj", "ac_try_kwh": 8.55, "dc_try_kwh": 11.50 },
+    "ecobox": { "name": "Ecobox", "ac_try_kwh": 8.60, "dc_try_kwh": 11.55 },
+    "fullcharger": { "name": "FullCharger", "ac_try_kwh": 8.70, "dc_try_kwh": 11.65 },
+    "fastgo": { "name": "FastGo", "ac_try_kwh": 8.55, "dc_try_kwh": 11.50 },
+    "efill": { "name": "E-Fill", "ac_try_kwh": 8.50, "dc_try_kwh": 11.45 },
+    "gioev": { "name": "GioEV", "ac_try_kwh": 8.60, "dc_try_kwh": 11.55 },
+    "monokon": { "name": "Monokon", "ac_try_kwh": 8.55, "dc_try_kwh": 11.45 },
+    "default": { "name": "Diğer / Yerel Şarj Ağı", "ac_try_kwh": 8.70, "dc_try_kwh": 11.70 }
+  },
+  "toll_gates": [
+    {
+      "id": "15_temmuz_koprusu",
+      "name": "15 Temmuz Şehitler Köprüsü (Tek Yön)",
+      "operator": "KGM",
+      "lat": 41.0451,
+      "lon": 29.0342,
+      "radius_m": 500,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 14.0, "car": 33.0, "light_commercial": 42.0, "heavy": 95.0 }
+    },
+    {
+      "id": "fsm_koprusu",
+      "name": "Fatih Sultan Mehmet Köprüsü (Tek Yön)",
+      "operator": "KGM",
+      "lat": 41.0912,
+      "lon": 29.0615,
+      "radius_m": 500,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 14.0, "car": 33.0, "light_commercial": 42.0, "heavy": 95.0 }
+    },
+    {
+      "id": "yavuz_sultan_selim",
+      "name": "Yavuz Sultan Selim Köprüsü",
+      "operator": "İCA (YİD)",
+      "lat": 41.2028,
+      "lon": 29.1125,
+      "radius_m": 500,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 50.0, "car": 70.0, "light_commercial": 95.0, "heavy": 220.0 }
+    },
+    {
+      "id": "avrasya_tuneli",
+      "name": "Avrasya Tüneli (Gündüz Tarifesi)",
+      "operator": "ATAŞ (YİD)",
+      "lat": 41.0014,
+      "lon": 28.9961,
+      "radius_m": 400,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 121.0, "car": 156.0, "light_commercial": 234.0, "heavy": 0.0 }
+    },
+    {
+      "id": "osmangazi_koprusu",
+      "name": "Osmangazi Köprüsü",
+      "operator": "Otoyol A.Ş. (YİD)",
+      "lat": 40.7536,
+      "lon": 29.5152,
+      "radius_m": 450,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 390.0, "car": 555.0, "light_commercial": 890.0, "heavy": 1400.0 }
+    },
+    {
+      "id": "1915_canakkale",
+      "name": "1915 Çanakkale Köprüsü",
+      "operator": "ÇOK A.Ş. (YİD)",
+      "lat": 40.3396,
+      "lon": 26.6368,
+      "radius_m": 500,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 145.0, "car": 585.0, "light_commercial": 730.0, "heavy": 1460.0 }
+    },
+    {
+      "id": "gocek_tuneli",
+      "name": "Göcek Tüneli (Tek Yön)",
+      "operator": "KGM / YİD",
+      "lat": 36.7592,
+      "lon": 28.9185,
+      "radius_m": 350,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 20.0, "car": 40.0, "light_commercial": 55.0, "heavy": 100.0 }
+    },
+    {
+      "id": "avrupa_otoyolu",
+      "name": "Avrupa Otoyolu (Mahmutbey - Edirne)",
+      "operator": "KGM (O-3)",
+      "lat": 41.0685,
+      "lon": 28.7982,
+      "radius_m": 600,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 48.0, "car": 95.0, "light_commercial": 120.0, "heavy": 265.0 }
+    },
+    {
+      "id": "anadolu_otoyolu",
+      "name": "Anadolu Otoyolu (Çamlıca - Akıncı)",
+      "operator": "KGM (O-4)",
+      "lat": 40.7685,
+      "lon": 30.3910,
+      "radius_m": 600,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 95.0, "car": 187.0, "light_commercial": 235.0, "heavy": 520.0 }
+    },
+    {
+      "id": "istanbul_izmir_otoyolu",
+      "name": "Gebze - Orhangazi - İzmir Otoyolu (Tam Parkur)",
+      "operator": "Otoyol A.Ş. (YİD)",
+      "lat": 40.2415,
+      "lon": 28.9842,
+      "radius_m": 600,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 960.0, "car": 1370.0, "light_commercial": 2190.0, "heavy": 3450.0 }
+    },
+    {
+      "id": "kuzey_marmara_avrupa",
+      "name": "Kuzey Marmara Otoyolu (Kınalı - Odayeri)",
+      "operator": "KMO (YİD)",
+      "lat": 41.1520,
+      "lon": 28.4810,
+      "radius_m": 550,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 110.0, "car": 160.0, "light_commercial": 255.0, "heavy": 400.0 }
+    },
+    {
+      "id": "kuzey_marmara_anadolu",
+      "name": "Kuzey Marmara Otoyolu (Kurnaköy - Akyazı)",
+      "operator": "KMO (YİD)",
+      "lat": 40.8920,
+      "lon": 29.4385,
+      "radius_m": 550,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 215.0, "car": 310.0, "light_commercial": 495.0, "heavy": 780.0 }
+    },
+    {
+      "id": "kuzey_marmara_nakkas",
+      "name": "Kuzey Marmara Otoyolu (Nakkaş - Başakşehir)",
+      "operator": "YİD (O-7)",
+      "lat": 41.1180,
+      "lon": 28.6950,
+      "radius_m": 500,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 55.0, "car": 80.0, "light_commercial": 125.0, "heavy": 200.0 }
+    },
+    {
+      "id": "malkara_canakkale",
+      "name": "Malkara - Çanakkale Otoyolu",
+      "operator": "ÇOK A.Ş. (YİD)",
+      "lat": 40.6850,
+      "lon": 26.8920,
+      "radius_m": 550,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 115.0, "car": 230.0, "light_commercial": 345.0, "heavy": 690.0 }
+    },
+    {
+      "id": "menemen_candarli",
+      "name": "Menemen - Aliağa - Çandarlı Otoyolu",
+      "operator": "İC İçtaş (YİD)",
+      "lat": 38.7650,
+      "lon": 27.0120,
+      "radius_m": 500,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 75.0, "car": 150.0, "light_commercial": 225.0, "heavy": 450.0 }
+    },
+    {
+      "id": "izmir_aydin",
+      "name": "İzmir - Aydın Otoyolu",
+      "operator": "KGM (O-31)",
+      "lat": 38.1850,
+      "lon": 27.3620,
+      "radius_m": 550,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 24.0, "car": 47.0, "light_commercial": 60.0, "heavy": 135.0 }
+    },
+    {
+      "id": "izmir_cesme",
+      "name": "İzmir - Çeşme Otoyolu",
+      "operator": "KGM (O-32)",
+      "lat": 38.3420,
+      "lon": 26.8250,
+      "radius_m": 500,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 17.0, "car": 33.0, "light_commercial": 42.0, "heavy": 95.0 }
+    },
+    {
+      "id": "aydin_denizli",
+      "name": "Aydın - Denizli Otoyolu (Tam Parkur)",
+      "operator": "Fernas (YİD)",
+      "lat": 37.8920,
+      "lon": 28.4510,
+      "radius_m": 550,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 185.0, "car": 370.0, "light_commercial": 555.0, "heavy": 1110.0 }
+    },
+    {
+      "id": "ankara_nigde",
+      "name": "Ankara - Niğde Otoyolu (Tam Parkur)",
+      "operator": "ERG Otoyol (YİD)",
+      "lat": 38.9520,
+      "lon": 33.4210,
+      "radius_m": 600,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 295.0, "car": 420.0, "light_commercial": 670.0, "heavy": 1050.0 }
+    },
+    {
+      "id": "nigde_adana",
+      "name": "Niğde - Tarsus - Adana Otoyolu",
+      "operator": "KGM (O-21)",
+      "lat": 37.3150,
+      "lon": 34.7820,
+      "radius_m": 550,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 38.0, "car": 75.0, "light_commercial": 95.0, "heavy": 210.0 }
+    },
+    {
+      "id": "adana_sanliurfa",
+      "name": "Adana - Gaziantep - Şanlıurfa (TAG) Otoyolu",
+      "operator": "KGM (O-52)",
+      "lat": 37.0420,
+      "lon": 36.8510,
+      "radius_m": 600,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 65.0, "car": 130.0, "light_commercial": 165.0, "heavy": 365.0 }
+    },
+    {
+      "id": "toprakkale_iskenderun",
+      "name": "Toprakkale - İskenderun Otoyolu",
+      "operator": "KGM (O-53)",
+      "lat": 36.8950,
+      "lon": 36.1820,
+      "radius_m": 500,
+      "motorcycle_allowed": true,
+      "prices_try": { "motorcycle": 22.0, "car": 44.0, "light_commercial": 55.0, "heavy": 125.0 }
+    }
+  ],
+  "eds_corridors": [
+    {
+      "id": "eds_yalova_bursa_orhangazi",
+      "name": "Orhangazi Tüneli EDS Koridoru",
+      "start_lat": 40.5482,
+      "start_lon": 29.3084,
+      "end_lat": 40.5175,
+      "end_lon": 29.3142,
+      "distance_km": 3.59,
+      "limits_kmh": { "motorcycle": 80, "car": 80, "light_commercial": 80, "heavy": 70 }
+    },
+    {
+      "id": "eds_bolu_dagi_tuneli",
+      "name": "Bolu Dağı Tüneli EDS Koridoru",
+      "start_lat": 40.7618,
+      "start_lon": 31.3412,
+      "end_lat": 40.7465,
+      "end_lon": 31.3724,
+      "distance_km": 3.14,
+      "limits_kmh": { "motorcycle": 70, "car": 70, "light_commercial": 70, "heavy": 60 }
+    },
+    {
+      "id": "eds_osmangazi_koridor",
+      "name": "Osmangazi Köprüsü Geçiş EDS",
+      "start_lat": 40.7695,
+      "start_lon": 29.5140,
+      "end_lat": 40.7370,
+      "end_lon": 29.5165,
+      "distance_km": 3.62,
+      "limits_kmh": { "motorcycle": 80, "car": 80, "light_commercial": 80, "heavy": 70 }
+    },
+    {
+      "id": "eds_avrasya_tuneli",
+      "name": "Avrasya Tüneli EDS Koridoru",
+      "start_lat": 41.0032,
+      "start_lon": 28.9795,
+      "end_lat": 40.9995,
+      "end_lon": 29.0125,
+      "distance_km": 5.40,
+      "limits_kmh": { "motorcycle": 70, "car": 70, "light_commercial": 70, "heavy": 70 }
+    },
+    {
+      "id": "eds_1915_canakkale",
+      "name": "1915 Çanakkale Köprüsü EDS Koridoru",
+      "start_lat": 40.3560,
+      "start_lon": 26.6250,
+      "end_lat": 40.3230,
+      "end_lon": 26.6485,
+      "distance_km": 4.60,
+      "limits_kmh": { "motorcycle": 80, "car": 80, "light_commercial": 80, "heavy": 70 }
+    },
+    {
+      "id": "eds_zigana_tuneli",
+      "name": "Yeni Zigana Tüneli EDS Koridoru",
+      "start_lat": 40.6845,
+      "start_lon": 39.4120,
+      "end_lat": 40.5680,
+      "end_lon": 39.3750,
+      "distance_km": 14.50,
+      "limits_kmh": { "motorcycle": 80, "car": 80, "light_commercial": 80, "heavy": 70 }
+    },
+    {
+      "id": "eds_ovit_tuneli",
+      "name": "Ovit Tüneli EDS Koridoru",
+      "start_lat": 40.6520,
+      "start_lon": 40.7680,
+      "end_lat": 40.5410,
+      "end_lon": 40.8210,
+      "distance_km": 14.30,
+      "limits_kmh": { "motorcycle": 80, "car": 80, "light_commercial": 80, "heavy": 70 }
+    },
+    {
+      "id": "eds_ilgaz_tuneli",
+      "name": "Ilgaz 15 Temmuz İstiklal Tüneli EDS",
+      "start_lat": 41.0950,
+      "start_lon": 33.7420,
+      "end_lat": 41.0480,
+      "end_lon": 33.7510,
+      "distance_km": 5.39,
+      "limits_kmh": { "motorcycle": 80, "car": 80, "light_commercial": 80, "heavy": 70 }
+    }
+  ]
+}
