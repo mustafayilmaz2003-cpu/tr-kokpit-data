@@ -1,12 +1,16 @@
 {
-  "version": "2026.12.09.0455",
-  "sha256": "55a44f6c53e5d3393b26cb1c55bd423ae982ddeef53b1bb1a94373b94dfe1436",
-  "size_bytes": 3433,
+  "version": "2026.12.09.2236",
+  "sha256": "87ad8c29ad291a8d3d4a5c82d46d7ca9ea805e43eee9ed1ad8dc034a0fae70ca",
+  "size_bytes": 55826,
   "counts": {
-    "radars": 0,
+    "radars": 1011,
     "eds_corridors": 8,
     "toll_gates": 22,
     "ferries": 10,
-    "ev_chargers": 0
+    "ev_chargers": 1259,
+    "fuel_stations": 0,
+    "parking_lots": 0,
+    "stores": 0,
+    "closed_roads": 0
   }
 }

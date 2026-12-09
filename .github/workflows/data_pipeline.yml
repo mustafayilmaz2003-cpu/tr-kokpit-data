@@ -2,33 +2,42 @@ name: TRKokpit Veri Boru Hattı
 
 on:
   schedule:
-    - cron: '0 0 * * *' # Her gün gece yarısı
-  workflow_dispatch: # Manuel tetikleme
+    - cron: '0 3 * * *' # Her gün TSİ 06:00 (UTC 03:00)
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build_data:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repo
+      - name: Depoyu indir
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Python ortamını hazırla
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.11'
 
-      - name: Install dependencies
+      - name: Bağımlılıkları kur
         run: |
           python -m pip install --upgrade pip
-          pip install requests pandas
+          pip install requests
 
-      - name: Fetch and Process Data
-        run: python scripts/process_data.py
+      - name: Veriyi çek ve paketi üret
+        env:
+          TRKOKPIT_FETCH_LIVE: "1"
+        run: python3 scripts/process_data.py
 
-      - name: Commit and Push
+      - name: Değişiklik varsa commit ve push yap
         run: |
-          git config --global user.name "TRKokpit Bot"
-          git config --global user.email "bot@trkokpit.com"
-          git add data/turkiye_pack.json.gz data/version.json
-          git commit -m "Veri güncellemesi: $(date +'%d-%m-%Y')" || echo "Değişiklik yok"
-          git push
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/turkiye_pack.json.gz dist/version.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Veri güncellemesi: $(date -u +'%Y-%m-%d')"
+            git push
+          else
+            echo "Veride değişiklik yok, commit atlandı."
+          fi
