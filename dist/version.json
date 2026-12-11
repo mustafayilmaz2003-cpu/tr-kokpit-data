@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.10.0436",
-  "sha256": "c2d8f17253bfe495cbecb1fa72e40c1a427de19ac13ab999562f9250f62a4f8f",
-  "size_bytes": 58377,
+  "version": "2026.12.11.0431",
+  "sha256": "c40144ee8a0407f3c71996663b77e3a0a7fe59334af59363d96c1b2a1a296444",
+  "size_bytes": 62526,
   "counts": {
-    "radars": 1011,
+    "radars": 1254,
     "eds_corridors": 8,
     "toll_gates": 22,
     "ferries": 10,
