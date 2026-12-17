@@ -5,27 +5,31 @@ import hashlib
 import json
 import math
 import os
-import urllib.parse
+import shutil
+import subprocess
+import time
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from typing import Any
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "data")
 DIST_DIR = os.path.join(ROOT, "dist")
+CACHE_DIR = os.path.join(ROOT, "cache")
 PACK_GZ_PATH = os.path.join(DIST_DIR, "turkiye_pack.json.gz")
 VERSION_JSON_PATH = os.path.join(DIST_DIR, "version.json")
 
-HTTP_TIMEOUT_SEC = 15
+GEOFABRIK_TURKEY_PBF_URL = "https://download.geofabrik.de/europe/turkey/turkey-latest.osm.pbf"
+PBF_LOCAL_PATH = os.path.join(CACHE_DIR, "turkey-latest.osm.pbf")
+FILTERED_PBF_PATH = os.path.join(CACHE_DIR, "filtered.osm.pbf")
+FILTERED_OSM_PATH = os.path.join(CACHE_DIR, "filtered.osm")
 
-OVERPASS_MIRRORS = [
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-    "https://overpass-api.de/api/interpreter",
-]
+HTTP_TIMEOUT_SEC = 15
+PBF_MAX_AGE_SEC = 18 * 3600
+
 SUPERCHARGE_INFO_URL = "https://supercharge.info/service/supercharge/allSites"
 OPENCHARGEMAP_URL = "https://api.openchargemap.io/v3/poi/"
-
-TURKEY_BBOX = (35.8, 25.6, 42.2, 44.9)
 
 # All 81 Turkish province centers (lat, lon) for province enrichment
 PROVINCE_CENTERS: list[tuple[str, float, float]] = [
@@ -104,7 +108,7 @@ def nearest_province(lat: float, lon: float, tag_hint: str = "") -> str:
 
 
 def http_get_json(url: str, headers: dict[str, str] | None = None) -> Any:
-    req_headers = {"User-Agent": "TRKokpitDataPipeline/2.0"}
+    req_headers = {"User-Agent": "TRKokpitDataPipeline/3.0"}
     if headers:
         req_headers.update(headers)
     req = urllib.request.Request(url, headers=req_headers)
@@ -112,60 +116,179 @@ def http_get_json(url: str, headers: dict[str, str] | None = None) -> Any:
         return json.loads(resp.read().decode("utf-8"))
 
 
-def fetch_osm_turkey_single() -> dict[str, dict[str, dict[str, Any]]]:
-    buckets: dict[str, dict[str, dict[str, Any]]] = {
-        "charging": {},
-        "toll_booth": {},
-        "speed_camera": {},
-        "enforcement": {},
-    }
-    s, w, n, e = TURKEY_BBOX
-    query = f"""
-    [out:json][timeout:{HTTP_TIMEOUT_SEC}];
-    (
-      node["amenity"="charging_station"]({s},{w},{n},{e});
-      node["barrier"="toll_booth"]({s},{w},{n},{e});
-      node["highway"="speed_camera"]({s},{w},{n},{e});
-      relation["enforcement"="average_speed"]({s},{w},{n},{e});
-    );
-    out center tags;
-    """
-    payload = urllib.parse.urlencode({"data": query}).encode("utf-8")
+def ensure_geofabrik_pbf() -> str:
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    force = os.environ.get("TRKOKPIT_FORCE_DOWNLOAD") == "1"
+    if not force and os.path.exists(PBF_LOCAL_PATH):
+        age = time.time() - os.path.getmtime(PBF_LOCAL_PATH)
+        size_mb = os.path.getsize(PBF_LOCAL_PATH) / (1024 * 1024)
+        if age < PBF_MAX_AGE_SEC and size_mb > 100:
+            print(f"Geofabrik PBF önbellekten kullanılıyor: {PBF_LOCAL_PATH} ({size_mb:.1f} MB)")
+            return PBF_LOCAL_PATH
 
-    elements: list[dict[str, Any]] = []
-    for mirror in OVERPASS_MIRRORS:
-        try:
-            req = urllib.request.Request(
-                mirror, data=payload, headers={"User-Agent": "TRKokpitDataPipeline/2.0"}
-            )
-            with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_SEC) as resp:
-                elements = json.loads(resp.read().decode("utf-8")).get("elements", [])
-                print(f"Tek hızlı Overpass sorgusu başarılı ({mirror}): {len(elements)} öğe")
+    print(f"Geofabrik Turkey PBF indiriliyor: {GEOFABRIK_TURKEY_PBF_URL}")
+    tmp_path = PBF_LOCAL_PATH + ".part"
+    req = urllib.request.Request(
+        GEOFABRIK_TURKEY_PBF_URL, headers={"User-Agent": "TRKokpitDataPipeline/3.0"}
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp, open(tmp_path, "wb") as out:
+        while True:
+            chunk = resp.read(1024 * 1024)
+            if not chunk:
                 break
-        except Exception as exc:
-            print(f"Overpass ({mirror}) 15s içinde yanıt vermedi: {exc}")
+            out.write(chunk)
+    os.replace(tmp_path, PBF_LOCAL_PATH)
+    size_mb = os.path.getsize(PBF_LOCAL_PATH) / (1024 * 1024)
+    print(f"Geofabrik PBF indirildi: {size_mb:.1f} MB")
+    return PBF_LOCAL_PATH
 
-    for el in elements:
-        key = f"{el.get('type', 'node')}_{el.get('id')}"
-        tags = el.get("tags", {})
-        if tags.get("amenity") == "charging_station":
-            buckets["charging"][key] = el
-        elif tags.get("barrier") == "toll_booth":
-            buckets["toll_booth"][key] = el
-        elif tags.get("highway") == "speed_camera":
-            buckets["speed_camera"][key] = el
-        elif tags.get("enforcement") == "average_speed":
-            buckets["enforcement"][key] = el
+
+def extract_osm_from_pbf(pbf_path: str) -> dict[str, list[dict[str, Any]]]:
+    osmium_bin = (
+        shutil.which("osmium")
+        or ("/opt/homebrew/bin/osmium" if os.path.exists("/opt/homebrew/bin/osmium") else None)
+        or ("/usr/local/bin/osmium" if os.path.exists("/usr/local/bin/osmium") else None)
+    )
+    if not osmium_bin:
+        raise RuntimeError("osmium-tool bulunamadı; lütfen osmium-tool kurun.")
+
+    print("Osmium ile Geofabrik PBF süzülüyor...")
+    subprocess.run(
+        [
+            osmium_bin,
+            "tags-filter",
+            pbf_path,
+            "nwr/amenity=charging_station",
+            "nwr/barrier=toll_booth",
+            "n/highway=speed_camera",
+            "r/enforcement=average_speed",
+            "r/enforcement=maxspeed",
+            "-o",
+            FILTERED_PBF_PATH,
+            "--overwrite",
+        ],
+        check=True,
+    )
+    subprocess.run(
+        [
+            osmium_bin,
+            "cat",
+            FILTERED_PBF_PATH,
+            "-f",
+            "osm",
+            "-o",
+            FILTERED_OSM_PATH,
+            "--overwrite",
+        ],
+        check=True,
+    )
+
+    node_coords: dict[str, tuple[float, float]] = {}
+    way_coords: dict[str, tuple[float, float]] = {}
+    buckets: dict[str, list[dict[str, Any]]] = {
+        "charging": [],
+        "toll_booth": [],
+        "speed_camera": [],
+        "enforcement": [],
+    }
+
+    context = ET.iterparse(FILTERED_OSM_PATH, events=("end",))
+    for _, elem in context:
+        tag_name = elem.tag
+        if tag_name == "node":
+            nid = elem.attrib["id"]
+            lat = float(elem.attrib["lat"])
+            lon = float(elem.attrib["lon"])
+            node_coords[nid] = (lat, lon)
+            tags = {t.attrib["k"]: t.attrib["v"] for t in elem.findall("tag")}
+            if tags:
+                record = {"type": "node", "id": int(nid), "lat": lat, "lon": lon, "tags": tags}
+                if tags.get("amenity") == "charging_station":
+                    buckets["charging"].append(record)
+                if tags.get("barrier") == "toll_booth":
+                    buckets["toll_booth"].append(record)
+                if tags.get("highway") == "speed_camera":
+                    buckets["speed_camera"].append(record)
+            elem.clear()
+
+        elif tag_name == "way":
+            wid = elem.attrib["id"]
+            nd_refs = [nd.attrib["ref"] for nd in elem.findall("nd")]
+            coords = [node_coords[ref] for ref in nd_refs if ref in node_coords]
+            if coords:
+                lat = sum(c[0] for c in coords) / len(coords)
+                lon = sum(c[1] for c in coords) / len(coords)
+                way_coords[wid] = (lat, lon)
+                tags = {t.attrib["k"]: t.attrib["v"] for t in elem.findall("tag")}
+                if tags:
+                    record = {"type": "way", "id": int(wid), "lat": lat, "lon": lon, "tags": tags}
+                    if tags.get("amenity") == "charging_station":
+                        buckets["charging"].append(record)
+                    if tags.get("barrier") == "toll_booth":
+                        buckets["toll_booth"].append(record)
+            elem.clear()
+
+        elif tag_name == "relation":
+            rid = elem.attrib["id"]
+            tags = {t.attrib["k"]: t.attrib["v"] for t in elem.findall("tag")}
+            members = [m.attrib for m in elem.findall("member")]
+
+            def resolve_member(m: dict[str, str]) -> tuple[float, float] | None:
+                mtype, mref = m.get("type"), m.get("ref", "")
+                if mtype == "node":
+                    return node_coords.get(mref)
+                if mtype == "way":
+                    return way_coords.get(mref)
+                return None
+
+            from_coord = None
+            to_coord = None
+            all_coords: list[tuple[float, float]] = []
+            for m in members:
+                c = resolve_member(m)
+                if not c:
+                    continue
+                all_coords.append(c)
+                role = m.get("role", "").lower()
+                if role == "from" and from_coord is None:
+                    from_coord = c
+                elif role == "to":
+                    to_coord = c
+
+            if tags.get("amenity") == "charging_station" and all_coords:
+                lat = sum(c[0] for c in all_coords) / len(all_coords)
+                lon = sum(c[1] for c in all_coords) / len(all_coords)
+                buckets["charging"].append(
+                    {"type": "relation", "id": int(rid), "lat": lat, "lon": lon, "tags": tags}
+                )
+            elif tags.get("barrier") == "toll_booth" and all_coords:
+                lat = sum(c[0] for c in all_coords) / len(all_coords)
+                lon = sum(c[1] for c in all_coords) / len(all_coords)
+                buckets["toll_booth"].append(
+                    {"type": "relation", "id": int(rid), "lat": lat, "lon": lon, "tags": tags}
+                )
+            elif tags.get("enforcement") in ("average_speed", "maxspeed") and all_coords:
+                start = from_coord or all_coords[0]
+                end = to_coord or all_coords[-1]
+                buckets["enforcement"].append(
+                    {
+                        "type": "relation",
+                        "id": int(rid),
+                        "start_lat": start[0],
+                        "start_lon": start[1],
+                        "end_lat": end[0],
+                        "end_lon": end[1],
+                        "tags": tags,
+                    }
+                )
+            elem.clear()
+
+    print(
+        "PBF süzme tamamlandı -> "
+        f"Şarj: {len(buckets['charging'])}, Gişe: {len(buckets['toll_booth'])}, "
+        f"Radar: {len(buckets['speed_camera'])}, EDS ilişkisi: {len(buckets['enforcement'])}"
+    )
     return buckets
-
-
-def parse_coord(elem: dict[str, Any]) -> tuple[float, float] | None:
-    if "lat" in elem and "lon" in elem:
-        return float(elem["lat"]), float(elem["lon"])
-    center = elem.get("center")
-    if isinstance(center, dict) and "lat" in center and "lon" in center:
-        return float(center["lat"]), float(center["lon"])
-    return None
 
 
 def match_ev_operator(operator_text: str, tariffs: dict[str, Any]) -> tuple[str, str]:
@@ -251,9 +374,7 @@ def convert_osm_chargers(
 ) -> list[dict[str, Any]]:
     chargers: list[dict[str, Any]] = []
     for elem in elements:
-        coord = parse_coord(elem)
-        if not coord:
-            continue
+        lat, lon = float(elem["lat"]), float(elem["lon"])
         tags = elem.get("tags", {})
         op_raw = str(tags.get("operator") or tags.get("brand") or tags.get("network") or "")
         op_key, op_name = match_ev_operator(op_raw, tariffs)
@@ -289,7 +410,7 @@ def convert_osm_chargers(
             sockets.append("CCS2" if is_dc else "Type 2")
 
         province = nearest_province(
-            coord[0], coord[1], str(tags.get("addr:province") or tags.get("addr:city") or "")
+            lat, lon, str(tags.get("addr:province") or tags.get("addr:city") or "")
         )
         chargers.append(
             {
@@ -298,14 +419,14 @@ def convert_osm_chargers(
                 "operator": op_name,
                 "operator_key": op_key,
                 "province": province,
-                "lat": round(coord[0], 6),
-                "lon": round(coord[1], 6),
+                "lat": round(lat, 6),
+                "lon": round(lon, 6),
                 "max_kw": max_kw,
                 "current_type": current_type,
                 "sockets": sockets,
                 "socket_count": parse_socket_count(tags),
                 "price_try_kwh": price,
-                "source": "OSM",
+                "source": "OSM-Geofabrik",
             }
         )
     return chargers
@@ -394,9 +515,7 @@ def fetch_openchargemap_if_keyed(tariffs: dict[str, Any]) -> list[dict[str, Any]
 def convert_osm_radars(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:
     radars: list[dict[str, Any]] = []
     for elem in elements:
-        coord = parse_coord(elem)
-        if not coord:
-            continue
+        lat, lon = float(elem["lat"]), float(elem["lon"])
         tags = elem.get("tags", {})
         maxspeed_raw = str(tags.get("maxspeed", "")).strip()
         speed_limit = 50
@@ -404,18 +523,18 @@ def convert_osm_radars(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if digits:
             speed_limit = int(digits)
         province = nearest_province(
-            coord[0], coord[1], str(tags.get("addr:province") or tags.get("is_in") or "")
+            lat, lon, str(tags.get("addr:province") or tags.get("is_in") or "")
         )
         radars.append(
             {
                 "id": f"osm_{elem.get('type', 'node')}_{elem.get('id')}",
-                "lat": round(coord[0], 6),
-                "lon": round(coord[1], 6),
+                "lat": round(lat, 6),
+                "lon": round(lon, 6),
                 "province": province,
                 "speed_limit": speed_limit,
                 "direction": str(tags.get("direction", "")),
                 "is_eds": "eds" in str(tags.get("name", "")).lower(),
-                "source": "OSM",
+                "source": "OSM-Geofabrik",
             }
         )
     return radars
@@ -424,37 +543,40 @@ def convert_osm_radars(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def convert_osm_enforcement_corridors(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:
     corridors: list[dict[str, Any]] = []
     for elem in elements:
-        coord = parse_coord(elem)
-        if not coord:
-            continue
         tags = elem.get("tags", {})
         digits = "".join(ch for ch in str(tags.get("maxspeed", "")) if ch.isdigit())
         base_limit = int(digits) if digits else 80
         hgv_digits = "".join(ch for ch in str(tags.get("maxspeed:hgv", "")) if ch.isdigit())
         heavy_limit = int(hgv_digits) if hgv_digits else max(50, base_limit - 10)
 
-        province = nearest_province(coord[0], coord[1], str(tags.get("name", "")))
+        s_lat, s_lon = round(float(elem["start_lat"]), 6), round(float(elem["start_lon"]), 6)
+        e_lat, e_lon = round(float(elem["end_lat"]), 6), round(float(elem["end_lon"]), 6)
+        span_km = round(haversine_meters(s_lat, s_lon, e_lat, e_lon) / 1000.0, 2)
+        raw_dist = str(tags.get("distance", "")).replace(",", ".").strip()
+        if raw_dist.replace(".", "", 1).isdigit():
+            distance_km = float(raw_dist)
+        else:
+            distance_km = span_km if span_km >= 0.2 else 2.0
+
+        province = nearest_province(s_lat, s_lon, str(tags.get("name", "")))
         name = str(tags.get("name") or f"{province} EDS Hız Koridoru")
-        lat, lon = round(coord[0], 6), round(coord[1], 6)
         corridors.append(
             {
                 "id": f"osm_eds_{elem.get('id')}",
                 "name": name,
                 "province": province,
-                "start_lat": lat,
-                "start_lon": lon,
-                "end_lat": lat,
-                "end_lon": lon,
-                "distance_km": float(tags.get("distance", 2.0))
-                if str(tags.get("distance", "")).replace(".", "", 1).isdigit()
-                else 2.0,
+                "start_lat": s_lat,
+                "start_lon": s_lon,
+                "end_lat": e_lat,
+                "end_lon": e_lon,
+                "distance_km": distance_km,
                 "limits_kmh": {
                     "motorcycle": base_limit,
                     "car": base_limit,
                     "light_commercial": min(base_limit, 95),
                     "heavy": heavy_limit,
                 },
-                "source": "OSM",
+                "source": "OSM-Geofabrik",
             }
         )
     return corridors
@@ -492,9 +614,7 @@ def convert_osm_toll_gates(
         return (has_name, int(el.get("id", 0)))
 
     for elem in sorted(elements, key=sort_key):
-        coord = parse_coord(elem)
-        if not coord:
-            continue
+        lat, lon = float(elem["lat"]), float(elem["lon"])
         tags = elem.get("tags", {})
         name = str(tags.get("name") or "").strip()
         lowered = name.lower()
@@ -502,8 +622,6 @@ def convert_osm_toll_gates(
             continue
         if tags.get("motor_vehicle") == "customers":
             continue
-
-        lat, lon = coord
         if any(haversine_meters(lat, lon, g["lat"], g["lon"]) < 450 for g in curated_gates):
             continue
         if any(haversine_meters(lat, lon, c["lat"], c["lon"]) < 120 for c in clustered):
@@ -544,7 +662,7 @@ def merge_by_id(primary: list[dict[str, Any]], secondary: list[dict[str, Any]]) 
 
 
 def deduplicate_chargers(chargers: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    priority = {"EPDK": 0, "supercharge.info": 1, "OpenChargeMap": 2, "OSM": 3}
+    priority = {"EPDK": 0, "supercharge.info": 1, "OpenChargeMap": 2, "OSM-Geofabrik": 3, "OSM": 4}
     ordered = sorted(chargers, key=lambda c: priority.get(str(c.get("source", "OSM")), 9))
     result: list[dict[str, Any]] = []
     for item in ordered:
@@ -588,33 +706,32 @@ def process_data() -> None:
 
     radars = existing_pack.get("radars", [])
     ev_chargers = existing_pack.get("ev_chargers", [])
-    toll_gates = existing_pack.get("toll_gates", curated_toll_gates)
-    if len(toll_gates) < len(curated_toll_gates):
-        toll_gates = curated_toll_gates
-    eds_corridors = merge_by_id(curated_eds_corridors, existing_pack.get("eds_corridors", []))
+    toll_gates = curated_toll_gates
+    eds_corridors = curated_eds_corridors
 
-    if os.environ.get("TRKOKPIT_FETCH_LIVE") == "1":
-        osm_buckets = fetch_osm_turkey_single()
+    if os.environ.get("TRKOKPIT_FETCH_LIVE", "1") == "1":
+        try:
+            pbf_path = ensure_geofabrik_pbf()
+            osm_buckets = extract_osm_from_pbf(pbf_path)
 
-        osm_radars = convert_osm_radars(list(osm_buckets["speed_camera"].values()))
-        if osm_radars:
-            radars = merge_by_id(osm_radars, radars)
-            print(f"OSM radar sayısı: {len(osm_radars)} (toplam: {len(radars)})")
+            osm_radars = convert_osm_radars(osm_buckets["speed_camera"])
+            if osm_radars:
+                radars = merge_by_id(osm_radars, radars)
 
-        osm_corridors = convert_osm_enforcement_corridors(list(osm_buckets["enforcement"].values()))
-        if osm_corridors:
-            eds_corridors = merge_by_id(osm_corridors, eds_corridors)
-            print(f"OSM EDS ilişkisi: {len(osm_corridors)} (toplam koridor: {len(eds_corridors)})")
+            osm_corridors = convert_osm_enforcement_corridors(osm_buckets["enforcement"])
+            if osm_corridors:
+                eds_corridors = merge_by_id(osm_corridors, curated_eds_corridors)
 
-        if osm_buckets["toll_booth"]:
-            toll_gates = convert_osm_toll_gates(
-                list(osm_buckets["toll_booth"].values()), highway_tariffs, curated_toll_gates
-            )
-            print(f"Toplam gişe sayısı (OSM + KGM/YİD): {len(toll_gates)}")
+            if osm_buckets["toll_booth"]:
+                toll_gates = convert_osm_toll_gates(
+                    osm_buckets["toll_booth"], highway_tariffs, curated_toll_gates
+                )
 
-        osm_chargers = convert_osm_chargers(list(osm_buckets["charging"].values()), ev_tariffs)
-        if osm_chargers:
-            ev_chargers = merge_by_id(osm_chargers, ev_chargers)
+            osm_chargers = convert_osm_chargers(osm_buckets["charging"], ev_tariffs)
+            if osm_chargers:
+                ev_chargers = merge_by_id(osm_chargers, ev_chargers)
+        except Exception as exc:
+            print(f"Geofabrik PBF işleme uyarısı ({exc}); önbellek korunuyor.")
 
         try:
             tesla_sites = fetch_tesla_superchargers(ev_tariffs)
@@ -675,7 +792,7 @@ def process_data() -> None:
         "metadata": {
             "version": version_str,
             "region": "Turkiye",
-            "provider": "TRKokpit Data Pipeline",
+            "provider": "TRKokpit Data Pipeline (Geofabrik + Osmium)",
         },
         "ev_tariffs": ev_tariffs,
         "toll_gates": toll_gates,

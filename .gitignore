@@ -1,0 +1,9 @@
+# Geçici ve büyük OSM / Geofabrik harita dosyaları
+cache/
+*.osm.pbf
+*.pbf
+*.geojson
+*.opl
+__pycache__/
+*.pyc
+.DS_Store
