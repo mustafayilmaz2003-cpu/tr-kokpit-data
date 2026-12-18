@@ -1,0 +1,34 @@
+{
+  "closed_roads": [
+    {
+      "id": "closed_istanbul_bosphorus_bridge_maintenance",
+      "name": "15 Temmuz Şehitler Köprüsü (Sütsüz Bakım)",
+      "start_lat": 41.0451,
+      "start_lon": 29.0342,
+      "end_lat": 41.0551,
+      "end_lon": 29.0442,
+      "reason": "Köprü bakım çalışması",
+      "until_date": "2027-03-31"
+    },
+    {
+      "id": "closed_izmir_oddemir_roadwork",
+      "name": "İzmir - Ödemiş Yolu (KM 45+200)",
+      "start_lat": 38.1850,
+      "start_lon": 27.3620,
+      "end_lat": 38.1950,
+      "end_lon": 27.3720,
+      "reason": "Yol genişletme tadilatı",
+      "until_date": "2027-06-15"
+    },
+    {
+      "id": "closed_ankara_eskisehir_highway",
+      "name": "Ankara - Eskişehir Otoyolu (KM 120+500)",
+      "start_lat": 39.8450,
+      "start_lon": 32.5120,
+      "end_lat": 39.8550,
+      "end_lon": 32.5220,
+      "reason": "Çatlamalı asfalt tamiri",
+      "until_date": "2027-02-20"
+    }
+  ]
+}
