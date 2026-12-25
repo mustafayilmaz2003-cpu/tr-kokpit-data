@@ -1,7 +1,7 @@
 {
-  "version": "2026.12.24.0344",
-  "sha256": "be9c5d0aee9b4b6513b9de404cdd63109cca55107151e074ff556b534d0a8095",
-  "size_bytes": 79610,
+  "version": "2026.12.25.0343",
+  "sha256": "dda33627b63474bf06b8c6b3625ac22948a21141433e2a81fd869f98dbc3c958",
+  "size_bytes": 79608,
   "counts": {
     "radars": 1258,
     "eds_corridors": 44,
