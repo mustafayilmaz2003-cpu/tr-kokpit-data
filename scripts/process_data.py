@@ -163,6 +163,8 @@ def extract_osm_from_pbf(pbf_path: str) -> dict[str, list[dict[str, Any]]]:
             "n/highway=speed_camera",
             "r/enforcement=average_speed",
             "r/enforcement=maxspeed",
+            "nwr/amenity=fuel",
+            "nwr/amenity=parking",
             "-o",
             FILTERED_PBF_PATH,
             "--overwrite",
@@ -190,6 +192,8 @@ def extract_osm_from_pbf(pbf_path: str) -> dict[str, list[dict[str, Any]]]:
         "toll_booth": [],
         "speed_camera": [],
         "enforcement": [],
+        "fuel": [],
+        "parking": [],
     }
 
     context = ET.iterparse(FILTERED_OSM_PATH, events=("end",))
@@ -209,6 +213,10 @@ def extract_osm_from_pbf(pbf_path: str) -> dict[str, list[dict[str, Any]]]:
                     buckets["toll_booth"].append(record)
                 if tags.get("highway") == "speed_camera":
                     buckets["speed_camera"].append(record)
+                if tags.get("amenity") == "fuel":
+                    buckets["fuel"].append(record)
+                if tags.get("amenity") == "parking":
+                    buckets["parking"].append(record)
             elem.clear()
 
         elif tag_name == "way":
@@ -226,6 +234,10 @@ def extract_osm_from_pbf(pbf_path: str) -> dict[str, list[dict[str, Any]]]:
                         buckets["charging"].append(record)
                     if tags.get("barrier") == "toll_booth":
                         buckets["toll_booth"].append(record)
+                    if tags.get("amenity") == "fuel":
+                        buckets["fuel"].append(record)
+                    if tags.get("amenity") == "parking":
+                        buckets["parking"].append(record)
             elem.clear()
 
         elif tag_name == "relation":
@@ -286,7 +298,8 @@ def extract_osm_from_pbf(pbf_path: str) -> dict[str, list[dict[str, Any]]]:
     print(
         "PBF süzme tamamlandı -> "
         f"Şarj: {len(buckets['charging'])}, Gişe: {len(buckets['toll_booth'])}, "
-        f"Radar: {len(buckets['speed_camera'])}, EDS ilişkisi: {len(buckets['enforcement'])}"
+        f"Radar: {len(buckets['speed_camera'])}, EDS ilişkisi: {len(buckets['enforcement'])}, "
+        f"Akaryakıt: {len(buckets['fuel'])}, Otopark: {len(buckets['parking'])}"
     )
     return buckets
 
@@ -355,17 +368,23 @@ def match_ev_operator(operator_text: str, tariffs: dict[str, Any]) -> tuple[str,
     return "default", operator_text.strip() or default_name
 
 
-def parse_socket_count(tags: dict[str, Any]) -> int:
+def parse_socket_count(tags: dict[str, Any], is_dc: bool = False) -> int:
     total = 0
     for k, v in tags.items():
         if k.startswith("socket:") and k.count(":") == 1:
-            digits = "".join(ch for ch in str(v) if ch.isdigit())
+            raw = str(v).strip().lower()
+            digits = "".join(ch for ch in raw if ch.isdigit())
             if digits:
                 total += int(digits)
+            elif raw in ("yes", "true", "available"):
+                total += 1
     if total == 0:
         cap = "".join(ch for ch in str(tags.get("capacity", "")) if ch.isdigit())
         if cap:
             total = int(cap)
+    if total == 0:
+        # Türkiye'deki DC / hızlı şarj noktaları genelde çift soket (CCS2/Type 2) barındırır
+        return 2 if is_dc else 1
     return max(1, total)
 
 
@@ -376,8 +395,16 @@ def convert_osm_chargers(
     for elem in elements:
         lat, lon = float(elem["lat"]), float(elem["lon"])
         tags = elem.get("tags", {})
-        op_raw = str(tags.get("operator") or tags.get("brand") or tags.get("network") or "")
+        op_raw = str(
+            tags.get("operator")
+            or tags.get("brand")
+            or tags.get("network")
+            or tags.get("name")
+            or ""
+        )
         op_key, op_name = match_ev_operator(op_raw, tariffs)
+        if op_key == "default" and tags.get("name"):
+            op_key, op_name = match_ev_operator(str(tags.get("name", "")), tariffs)
         tariff = tariffs.get(op_key, tariffs.get("default", {}))
 
         max_kw = 22.0
@@ -406,8 +433,21 @@ def convert_osm_chargers(
             sockets.append("CCS2")
         if "socket:chademo" in tags:
             sockets.append("CHAdeMO")
+        if "socket:type1" in tags:
+            sockets.append("Type 1")
         if not sockets:
-            sockets.append("CCS2" if is_dc else "Type 2")
+            if is_dc:
+                sockets = ["CCS2", "Type 2"]
+            else:
+                sockets = ["Type 2"]
+
+        raw_name = str(tags.get("name") or "").strip()
+        if raw_name:
+            display_name = raw_name
+        elif "şarj" in op_name.lower():
+            display_name = op_name
+        else:
+            display_name = f"{op_name} Şarj İstasyonu"
 
         province = nearest_province(
             lat, lon, str(tags.get("addr:province") or tags.get("addr:city") or "")
@@ -415,7 +455,7 @@ def convert_osm_chargers(
         chargers.append(
             {
                 "id": f"ev_{elem.get('type', 'node')}_{elem.get('id')}",
-                "name": str(tags.get("name") or f"{op_name} Şarj İstasyonu"),
+                "name": display_name,
                 "operator": op_name,
                 "operator_key": op_key,
                 "province": province,
@@ -424,12 +464,94 @@ def convert_osm_chargers(
                 "max_kw": max_kw,
                 "current_type": current_type,
                 "sockets": sockets,
-                "socket_count": parse_socket_count(tags),
+                "socket_count": parse_socket_count(tags, is_dc=is_dc),
                 "price_try_kwh": price,
                 "source": "OSM-Geofabrik",
             }
         )
     return chargers
+
+
+def filter_active_closed_roads(
+    roads: list[dict[str, Any]], today_iso: str | None = None
+) -> list[dict[str, Any]]:
+    """Süresi dolmuş (until_date < bugün) kapalı yol kayıtlarını paketten otomatik temizler."""
+    if today_iso is None:
+        today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    active: list[dict[str, Any]] = []
+    for road in roads:
+        until = str(road.get("until_date") or "").strip()
+        if until:
+            date_part = until[:10]
+            if len(date_part) == 10 and date_part < today_iso:
+                continue
+        active.append(road)
+    return active
+
+
+def convert_osm_fuel_stations(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Geofabrik PBF'ten tüm akaryakıt istasyonlarını (isimsizler dahil) hafif POI listesine çevirir."""
+    stations: list[dict[str, Any]] = []
+    seen_grid: set[tuple[int, int]] = set()
+    for elem in elements:
+        tags = elem.get("tags", {})
+        name = str(tags.get("name") or tags.get("brand") or tags.get("operator") or "").strip()
+        lat, lon = float(elem["lat"]), float(elem["lon"])
+        # ~55 m grid bazlı hızlı tekilleştirme (node + way çift kayıtlarını önler)
+        grid_key = (round(lat * 2000), round(lon * 2000))
+        if grid_key in seen_grid:
+            continue
+        seen_grid.add(grid_key)
+        province = nearest_province(lat, lon, str(tags.get("addr:province") or tags.get("addr:city") or name))
+        if not name:
+            name = f"{province} Akaryakıt İstasyonu"
+        stations.append(
+            {
+                "id": f"fuel_{elem.get('type', 'node')}_{elem.get('id')}",
+                "name": name,
+                "category": "fuel",
+                "lat": round(lat, 6),
+                "lon": round(lon, 6),
+                "address": province,
+            }
+        )
+    return stations
+
+
+def convert_osm_parking_lots(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Geofabrik PBF'ten isimli, kapalı veya ücretli kamusal otoparkları hafif POI listesine çevirir."""
+    lots: list[dict[str, Any]] = []
+    seen_grid: set[tuple[int, int]] = set()
+    for elem in elements:
+        tags = elem.get("tags", {})
+        if tags.get("access") in ("private", "residents", "no"):
+            continue
+        name = str(tags.get("name") or "").strip()
+        parking_type = str(tags.get("parking") or "").lower()
+        is_structured = parking_type in ("multi-storey", "underground", "rooftop")
+        is_paid = tags.get("fee") == "yes"
+        if not (name or is_structured or is_paid):
+            continue
+        lat, lon = float(elem["lat"]), float(elem["lon"])
+        grid_key = (round(lat * 2000), round(lon * 2000))
+        if grid_key in seen_grid:
+            continue
+        seen_grid.add(grid_key)
+        province = nearest_province(lat, lon, str(tags.get("addr:province") or tags.get("addr:city") or name))
+        if not name:
+            label = "Katlı Otopark" if parking_type == "multi-storey" else ("Kapalı Otopark" if parking_type == "underground" else "Ücretli Otopark")
+            name = f"{province} {label}"
+        lots.append(
+            {
+                "id": f"park_{elem.get('type', 'node')}_{elem.get('id')}",
+                "name": name,
+                "category": "parking",
+                "lat": round(lat, 6),
+                "lon": round(lon, 6),
+                "address": province,
+            }
+        )
+    return lots
 
 
 def fetch_tesla_superchargers(tariffs: dict[str, Any]) -> list[dict[str, Any]]:
@@ -706,6 +828,10 @@ def process_data() -> None:
 
     radars = existing_pack.get("radars", [])
     ev_chargers = existing_pack.get("ev_chargers", [])
+    fuel_stations = fuel_data.get("fuel_stations", existing_pack.get("fuel_stations", []))
+    parking_lots = parking_data.get("parking_lots", existing_pack.get("parking_lots", []))
+    # Mağaza verisi aktif MapKit haritasında zaten yerleşik olduğundan repo şişirilmez (boş bırakılır).
+    stores = stores_data.get("stores", [])
     toll_gates = curated_toll_gates
     eds_corridors = curated_eds_corridors
 
@@ -730,6 +856,14 @@ def process_data() -> None:
             osm_chargers = convert_osm_chargers(osm_buckets["charging"], ev_tariffs)
             if osm_chargers:
                 ev_chargers = merge_by_id(osm_chargers, ev_chargers)
+
+            osm_fuel = convert_osm_fuel_stations(osm_buckets["fuel"])
+            if osm_fuel:
+                fuel_stations = merge_by_id(fuel_data.get("fuel_stations", []), osm_fuel)
+
+            osm_parking = convert_osm_parking_lots(osm_buckets["parking"])
+            if osm_parking:
+                parking_lots = merge_by_id(parking_data.get("parking_lots", []), osm_parking)
         except Exception as exc:
             print(f"Geofabrik PBF işleme uyarısı ({exc}); önbellek korunuyor.")
 
@@ -774,10 +908,9 @@ def process_data() -> None:
         radars,
     )
 
-    closed_roads = closed_roads_data.get("closed_roads", existing_pack.get("closed_roads", []))
-    fuel_stations = fuel_data.get("fuel_stations", existing_pack.get("fuel_stations", []))
-    parking_lots = parking_data.get("parking_lots", existing_pack.get("parking_lots", []))
-    stores = stores_data.get("stores", existing_pack.get("stores", []))
+    closed_roads = filter_active_closed_roads(
+        closed_roads_data.get("closed_roads", existing_pack.get("closed_roads", []))
+    )
     personal_speed_limits = personal_limits_data.get(
         "personal_speed_limits", existing_pack.get("personal_speed_limits", [])
     )
@@ -838,7 +971,9 @@ def process_data() -> None:
     print(
         f"Veri paketi oluşturuldu: {version_str} | "
         f"Radar: {len(radars)}, EDS: {len(eds_corridors)}, Gişe: {len(toll_gates)}, "
-        f"Feribot: {len(ferries)}, Şarj: {len(ev_chargers)} ({total_sockets} soket)"
+        f"Feribot: {len(ferries)}, Şarj: {len(ev_chargers)} ({total_sockets} soket), "
+        f"Akaryakıt: {len(fuel_stations)}, Otopark: {len(parking_lots)}, "
+        f"Kapalı Yol: {len(closed_roads)}, Mağaza: {len(stores)}"
     )
 
 

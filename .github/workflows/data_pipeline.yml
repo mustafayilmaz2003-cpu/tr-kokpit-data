@@ -26,6 +26,7 @@ jobs:
       - name: Geofabrik PBF verisini indir ve paketi üret
         env:
           TRKOKPIT_FETCH_LIVE: "1"
+          OPENCHARGEMAP_API_KEY: ${{ secrets.OPENCHARGEMAP_API_KEY }}
         run: python3 scripts/process_data.py
 
       - name: Değişiklik varsa commit ve push yap

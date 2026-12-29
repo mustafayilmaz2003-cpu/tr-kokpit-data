@@ -1,3 +1,10 @@
 {
-  "radars": []
+  "radars": [
+    { "id": "radar_tr_001", "lat": 41.0481, "lon": 29.0833, "province": "İstanbul", "speed_limit": 80, "direction": "Kuzey", "is_eds": false, "source": "Manuel/Örnek" },
+    { "id": "radar_tr_002", "lat": 41.0126, "lon": 28.9783, "province": "İstanbul", "speed_limit": 70, "direction": "Güney", "is_eds": false, "source": "Manuel/Örnek" },
+    { "id": "radar_tr_003", "lat": 39.9000, "lon": 32.6000, "province": "Ankara", "speed_limit": 90, "direction": "Doğu", "is_eds": true, "source": "Manuel/Örnek" },
+    { "id": "radar_tr_004", "lat": 38.4190, "lon": 27.1287, "province": "İzmir", "speed_limit": 90, "direction": "Batı", "is_eds": false, "source": "Manuel/Örnek" },
+    { "id": "radar_tr_005", "lat": 40.1956, "lon": 29.0501, "province": "Bursa", "speed_limit": 70, "direction": "Kuzey", "is_eds": false, "source": "Manuel/Örnek" },
+    { "id": "radar_tr_006", "lat": 36.9000, "lon": 30.9000, "province": "Antalya", "speed_limit": 90, "direction": "Güney", "is_eds": false, "source": "Manuel/Örnek" }
+  ]
 }
