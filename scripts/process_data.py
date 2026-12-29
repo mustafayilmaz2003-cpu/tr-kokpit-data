@@ -30,6 +30,7 @@ PBF_MAX_AGE_SEC = 18 * 3600
 
 SUPERCHARGE_INFO_URL = "https://supercharge.info/service/supercharge/allSites"
 OPENCHARGEMAP_URL = "https://api.openchargemap.io/v3/poi/"
+SARJHARITASI_URL = "https://sarjharitasi.tr/webServices/stationsJson.php"
 
 # All 81 Turkish province centers (lat, lon) for province enrichment
 PROVINCE_CENTERS: list[tuple[str, float, float]] = [
@@ -634,6 +635,72 @@ def fetch_openchargemap_if_keyed(tariffs: dict[str, Any]) -> list[dict[str, Any]
     return chargers
 
 
+def fetch_sarjharitasi_stations(tariffs: dict[str, Any]) -> list[dict[str, Any]]:
+    """sarjharitasi.tr/webServices/stationsJson.php üzerinden tüm Türkiye şarj istasyonlarını ve soket sayılarını çeker."""
+    payload = http_get_json(
+        SARJHARITASI_URL,
+        headers={"Referer": "https://sarjharitasi.tr/harita/"},
+    )
+    rows = payload.get("s") or []
+    chargers: list[dict[str, Any]] = []
+    for row in rows:
+        if not isinstance(row, list) or len(row) < 10:
+            continue
+        code = str(row[0] or "").strip()
+        brand = str(row[1] or "").strip()
+        lat = row[2]
+        lon = row[3]
+        if lat is None or lon is None or not code:
+            continue
+        lat_f, lon_f = float(lat), float(lon)
+        ac_count = int(row[4] or 0)
+        ac_kw = float(row[5] or 0)
+        dc_count = int(row[6] or 0)
+        dc_kw = float(row[7] or 0)
+        chademo_count = int(row[8] or 0)
+        chademo_kw = float(row[9] or 0)
+
+        total_sockets = max(1, ac_count + dc_count + chademo_count)
+        is_dc = dc_count > 0 or chademo_count > 0
+        max_kw = max(ac_kw, dc_kw, chademo_kw, 22.0 if not is_dc else 60.0)
+
+        sockets: list[str] = []
+        if dc_count > 0:
+            sockets.append("CCS2")
+        if ac_count > 0:
+            sockets.append("Type 2")
+        if chademo_count > 0:
+            sockets.append("CHAdeMO")
+        if not sockets:
+            sockets.append("CCS2" if is_dc else "Type 2")
+
+        op_key, op_name = match_ev_operator(brand, tariffs)
+        if op_key == "default" and brand:
+            op_name = brand
+        tariff = tariffs.get(op_key, tariffs.get("default", {}))
+        price = float(tariff.get("dc_try_kwh" if is_dc else "ac_try_kwh", 8.70))
+        province = nearest_province(lat_f, lon_f, brand)
+
+        chargers.append(
+            {
+                "id": f"sh_{code}",
+                "name": f"{op_name} - {province}" if op_name else f"Şarj İstasyonu ({province})",
+                "operator": op_name or brand or "Diğer",
+                "operator_key": op_key,
+                "province": province,
+                "lat": round(lat_f, 6),
+                "lon": round(lon_f, 6),
+                "max_kw": max_kw,
+                "current_type": "DC" if is_dc else "AC",
+                "sockets": sockets,
+                "socket_count": total_sockets,
+                "price_try_kwh": price,
+                "source": "sarjharitasi.tr",
+            }
+        )
+    return chargers
+
+
 def convert_osm_radars(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:
     radars: list[dict[str, Any]] = []
     for elem in elements:
@@ -784,7 +851,7 @@ def merge_by_id(primary: list[dict[str, Any]], secondary: list[dict[str, Any]]) 
 
 
 def deduplicate_chargers(chargers: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    priority = {"EPDK": 0, "supercharge.info": 1, "OpenChargeMap": 2, "OSM-Geofabrik": 3, "OSM": 4}
+    priority = {"EPDK": 0, "sarjharitasi.tr": 1, "supercharge.info": 2, "OpenChargeMap": 3, "OSM-Geofabrik": 4, "OSM": 5}
     ordered = sorted(chargers, key=lambda c: priority.get(str(c.get("source", "OSM")), 9))
     result: list[dict[str, Any]] = []
     for item in ordered:
@@ -882,6 +949,14 @@ def process_data() -> None:
                 print(f"OpenChargeMap istasyonu: {len(ocm_sites)}")
         except Exception as exc:
             print(f"OpenChargeMap atlandı: {exc}")
+
+        try:
+            sh_sites = fetch_sarjharitasi_stations(ev_tariffs)
+            if sh_sites:
+                ev_chargers = merge_by_id(sh_sites, ev_chargers)
+                print(f"sarjharitasi.tr istasyonu: {len(sh_sites)}")
+        except Exception as exc:
+            print(f"sarjharitasi.tr atlandı: {exc}")
 
     for r in radars:
         if "province" not in r:
